@@ -85,7 +85,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
     
         BloopairControllerRequestData* req = (BloopairControllerRequestData*) request->data;
         BloopairControllerInformationData* resp = (BloopairControllerInformationData*) response->data;
-        if (req->handle > BTA_HH_MAX_KNOWN) {
+        if (req->handle >= BTA_HH_MAX_KNOWN) {
             return -4;
         }
 
@@ -105,7 +105,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
         DEBUG_PRINT("BLOOPAIR_FUNC_READ_RAW_REPORT\n");
 
         BloopairControllerRequestData* req = (BloopairControllerRequestData*) request->data;
-        if (req->handle > BTA_HH_MAX_KNOWN) {
+        if (req->handle >= BTA_HH_MAX_KNOWN) {
             return -4;
         }
 
@@ -162,7 +162,11 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
         DEBUG_PRINT("BLOOPAIR_FUNC_APPLY_CONTROLLER_MAPPING\n");
 
         BloopairApplyControllerConfigurationData* data = (BloopairApplyControllerConfigurationData*) request->data;
-        if (data->dataSize % sizeof(BloopairMappingEntry) != 0) {
+        // The size must fit the request buffer and the uint8_t entry count; this also prevents
+        // `sizeof(MappingConfiguration) + dataSize` from overflowing below
+        if (data->dataSize % sizeof(BloopairMappingEntry) != 0 ||
+            data->dataSize > BLOOPAIR_APPLY_DATA_MAX_SIZE ||
+            data->dataSize / sizeof(BloopairMappingEntry) > UINT8_MAX) {
             return -4;
         }
 
@@ -203,6 +207,9 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
         DEBUG_PRINT("BLOOPAIR_FUNC_APPLY_CUSTOM_CONFIGURATION\n");
 
         BloopairApplyControllerConfigurationData* data = (BloopairApplyControllerConfigurationData*) request->data;
+        if (data->dataSize > BLOOPAIR_APPLY_DATA_MAX_SIZE) {
+            return -4;
+        }
 
         ConfigurationEntry* entry;
         if (data->controllerType != BLOOPAIR_CONTROLLER_INVALID) {
@@ -247,7 +254,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
             configuration = Configuration_GetCommon(data->controllerType, NULL);
         } else {
             // use handle
-            if (data->handle > BTA_HH_MAX_KNOWN) {
+            if (data->handle >= BTA_HH_MAX_KNOWN) {
                 return -4;
             }
 
@@ -277,7 +284,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
             mapping = Configuration_GetMapping(data->controllerType, NULL);
         } else {
             // use handle
-            if (data->handle > BTA_HH_MAX_KNOWN) {
+            if (data->handle >= BTA_HH_MAX_KNOWN) {
                 return -4;
             }
 
@@ -289,7 +296,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
             mapping = controller->mapping;
         }
 
-        if (!mapping) {
+        if (!mapping || mapping->num * sizeof(BloopairMappingEntry) > sizeof(response->data)) {
             return -4;
         }
 
@@ -308,7 +315,7 @@ static int bloopairFunc(BtrmRequest* request, BtrmResponse* response)
             customConfiguration = Configuration_GetCustom(data->controllerType, NULL, &customSize);
         } else {
             // use handle
-            if (data->handle > BTA_HH_MAX_KNOWN) {
+            if (data->handle >= BTA_HH_MAX_KNOWN) {
                 return -4;
             }
 

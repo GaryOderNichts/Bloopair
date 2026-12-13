@@ -307,6 +307,10 @@ IOSError Bloopair_ApplyControllerMappingForControllerType(IOSHandle handle, Bloo
 
 static IOSError _Bloopair_ApplyCustomConfiguration(IOSHandle handle, BloopairControllerType controllerType, const uint8_t* bda, const void* customConfiguration, uint32_t size)
 {
+    if (customConfiguration && size > BLOOPAIR_APPLY_DATA_MAX_SIZE) {
+        return IOS_ERROR_INVALIDARG;
+    }
+
     BtrmIoctlv* ioctlv = allocBtrmIoctlv(BLOOPAIR_LIB, BLOOPAIR_FUNC_APPLY_CUSTOM_CONFIGURATION);
     if (!ioctlv) {
         return IOS_ERROR_FAILALLOC;

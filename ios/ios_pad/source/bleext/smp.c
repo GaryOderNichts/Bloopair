@@ -480,12 +480,23 @@ static void _SMP_Handle_EncryptionInformation(SMPHandle* handle, uint8_t* p, uin
 {
     // TODO states?
 
+    if (len < sizeof(handle->ltk)) {
+        DEBUG_PRINT("SMP: Unsupported packet length\n");
+        return;
+    }
+
     memcpy(handle->ltk, p, sizeof(handle->ltk));
 }
 
 static void _SMP_Handle_MasterIdentification(SMPHandle* handle, uint8_t* p, uint16_t len)
 {
     // TODO states?
+
+    // EDIV (2 bytes) followed by Rand
+    if (len < 2 + sizeof(handle->rand)) {
+        DEBUG_PRINT("SMP: Unsupported packet length\n");
+        return;
+    }
 
     handle->ediv = p[0] | (p[1] << 8);
     memcpy(handle->rand, p + 2, sizeof(handle->rand));

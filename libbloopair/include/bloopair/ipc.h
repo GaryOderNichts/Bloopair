@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define BLOOPAIR_LIB 0x10
@@ -88,3 +89,7 @@ typedef struct {
     uint32_t dataSize;
     uint8_t data[];
 } BloopairApplyControllerConfigurationData;
+
+//! Maximum `dataSize` that fits into the request buffer
+#define BLOOPAIR_APPLY_DATA_MAX_SIZE \
+    (sizeof(((BtrmRequest*) 0)->data) - offsetof(BloopairApplyControllerConfigurationData, data))
